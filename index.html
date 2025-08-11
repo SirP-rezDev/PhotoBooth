@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhotoBooth - Capture Your Moments</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        @keyframes fadeInScale {
+            0% { 
+                opacity: 0; 
+                transform: scale(0.5); 
+            }
+            100% { 
+                opacity: 1; 
+                transform: scale(1); 
+            }
+        }
+
+        @keyframes slideInOut {
+            0%, 100% { 
+                transform: translateX(-100%); 
+                opacity: 0; 
+            }
+            50% { 
+                transform: translateX(0); 
+                opacity: 1; 
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes countdown {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .intro-circle {
+            animation: fadeInScale 2s ease-out;
+        }
+
+        .nav-slide {
+            animation: slideInOut 4s infinite;
+        }
+
+        .pulse-animation {
+            animation: pulse 1.5s infinite;
+        }
+
+        .countdown-animation {
+            animation: countdown 1s ease-in-out;
+        }
+
+        .photo-grid {
+            display: grid;
+            gap: 0.5rem;
+        }
+
+        .photo-grid.landscape {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .photo-grid.portrait {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        /* Special case for portrait with 3 shots - single column */
+        .photo-grid.portrait-3 {
+            grid-template-columns: repeat(1, 1fr);
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 640px) {
+            .photo-grid.landscape {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .photo-grid.portrait {
+                grid-template-columns: repeat(1, 1fr);
+            }
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #8B4513 0%, #A0522D 100%);
+        }
+
+        .photobooth-gradient {
+            background: linear-gradient(135deg, #D2691E 0%, #8B4513 50%, #CD853F 100%);
+        }
+
+        /* Responsive camera frames */
+        .camera-frame {
+            position: relative;
+            background: black;
+            border-radius: 1rem;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+
+        .camera-frame.landscape {
+            width: 100%;
+            max-width: 800px;
+            aspect-ratio: 16/9;
+        }
+
+        .camera-frame.portrait {
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 9/16;
+            max-height: 70vh;
+        }
+
+        @media (max-width: 768px) {
+            .camera-frame.landscape {
+                max-width: 100%;
+                aspect-ratio: 4/3;
+            }
+            
+            .camera-frame.portrait {
+                max-width: 90%;
+                max-height: 60vh;
+            }
+        }
+
+        /* Photo with white border */
+        .photo-with-border {
+            border: 10px solid white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            backdrop-filter: blur(5px);
+        }
+
+        /* Wider settings modal */
+        .settings-modal-content {
+            max-width: 600px;
+        }
+
+        @media (max-width: 640px) {
+            .settings-modal-content {
+                max-width: 95%;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-amber-100 via-orange-50 to-yellow-100 min-h-screen">
+    <!-- Intro Screen -->
+    <div id="introScreen" class="fixed inset-0 bg-gradient-to-br from-amber-600 via-orange-700 to-yellow-600 flex items-center justify-center z-50">
+        <div class="intro-circle w-64 h-64 bg-white rounded-full flex items-center justify-center shadow-2xl">
+            <div class="text-center">
+                <i class="fas fa-camera text-6xl text-amber-600 mb-4"></i>
+                <h1 class="text-3xl font-bold text-gray-800">PhotoBooth</h1>
+                <p class="text-gray-600 mt-2">Capture Your Moments</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg relative overflow-hidden">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 photobooth-gradient rounded-full flex items-center justify-center">
+                        <i class="fas fa-camera text-white text-xl"></i>
+                    </div>
+                    <div class="relative">
+                        <h1 class="text-2xl font-bold text-gray-800">PhotoBooth</h1>
+                        <div class="nav-slide absolute inset-0 photobooth-gradient text-transparent bg-clip-text">
+                            <h1 class="text-2xl font-bold">PhotoBooth</h1>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-sm text-gray-600">
+                    <i class="fas fa-users text-amber-600 mr-1"></i>
+                    For Everyone
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Welcome Screen -->
+        <div id="welcomeScreen" class="text-center max-w-md mx-auto hidden">
+            <div class="bg-white rounded-3xl shadow-xl p-8 mb-8">
+                <div class="w-32 h-32 photobooth-gradient rounded-full flex items-center justify-center mx-auto mb-6 pulse-animation cursor-pointer" id="cameraIcon">
+                    <i class="fas fa-camera text-white text-5xl"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-4">Ready to Capture?</h2>
+                <p class="text-gray-600 mb-6">Click the camera icon to open the menu and start your photo session!</p>
+                <div class="text-sm text-amber-700 font-medium">
+                    <i class="fas fa-mouse-pointer mr-2"></i>Click me to open the menu
+                </div>
+            </div>
+        </div>
+
+        <!-- Camera View -->
+        <div id="cameraView" class="hidden">
+            <div class="max-w-6xl mx-auto">
+                <div class="bg-white rounded-3xl shadow-xl p-6 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold text-gray-800">Photo Session</h3>
+                        <div class="text-sm text-gray-600">
+                            Shot <span id="currentShot">1</span> of <span id="totalShots">4</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Camera Frame -->
+                    <div class="camera-frame landscape" id="cameraFrame">
+                        <video id="video" class="w-full h-full object-cover" autoplay muted playsinline></video>
+                        <div id="countdownOverlay" class="absolute inset-0 bg-black bg-opacity-80 flex items-center justify-center hidden">
+                            <div class="text-white text-9xl font-bold countdown-animation" id="countdownText">3</div>
+                        </div>
+                    </div>
+
+                    <!-- Camera Controls -->
+                    <div class="flex justify-center items-center gap-6 mt-6">
+                        <button id="captureBtn" class="w-20 h-20 bg-white rounded-full border-4 border-amber-400 shadow-xl flex items-center justify-center hover:border-amber-500 transition duration-200 pulse-animation">
+                            <div class="w-16 h-16 photobooth-gradient rounded-full"></div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Photo Preview -->
+                <div id="photoPreview" class="bg-white rounded-3xl shadow-xl p-6 hidden">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Captured Photos</h3>
+                    <div id="photoGrid" class="photo-grid landscape mb-6"></div>
+                    <div class="text-center">
+                        <button id="finishBtn" class="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-2xl font-bold">
+                            <i class="fas fa-check mr-2"></i>Finish Session
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Final Output Display (in main body) -->
+        <div id="finalOutput" class="hidden">
+            <div class="max-w-4xl mx-auto bg-white rounded-3xl shadow-xl p-8">
+                <div class="text-center mb-6">
+                    <i class="fas fa-images text-4xl text-amber-600 mb-4"></i>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">Your Photo Session Complete! 📸</h2>
+                    
+                    <!-- Session Info (shown after completion) -->
+                    <div id="sessionInfo" class="text-gray-600 mb-6">
+                        <h3 id="finalSessionName" class="text-xl font-semibold text-amber-700 mb-2"></h3>
+                        <p id="finalSessionDesc" class="text-sm mb-1"></p>
+                        <p id="finalSessionDate" class="text-sm"></p>
+                    </div>
+                </div>
+                
+                <div id="finalGrid" class="photo-grid landscape mb-8"></div>
+                
+                <div class="flex justify-center gap-4 flex-wrap">
+                    <button id="downloadBtn" class="bg-green-600 hover:bg-green-700 text-white px-8 py-4 rounded-2xl font-bold text-lg transition duration-200">
+                        <i class="fas fa-download mr-2"></i>Download Photos
+                    </button>
+                    <button id="resetBtn" class="bg-amber-600 hover:bg-amber-700 text-white px-8 py-4 rounded-2xl font-bold text-lg transition duration-200">
+                        <i class="fas fa-redo mr-2"></i>New Session
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Settings Modal (Wider with X button and separate fields) -->
+    <div id="settingsModal" class="fixed inset-0 bg-black bg-opacity-50 modal-overlay flex items-center justify-center p-4 hidden z-40">
+        <div class="bg-white rounded-3xl shadow-2xl w-full settings-modal-content overflow-hidden">
+            <div class="photobooth-gradient p-6 text-white relative">
+                <button id="closeSettingsBtn" class="absolute top-4 right-4 text-white hover:text-gray-200 text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+                <div class="text-center">
+                    <i class="fas fa-cog text-3xl mb-2"></i>
+                    <h2 class="text-2xl font-bold">Photo Session Setup</h2>
+                </div>
+            </div>
+            <div class="p-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Your Name</label>
+                        <input id="userName" type="text" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-amber-400 focus:outline-none" placeholder="Enter your name">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Date</label>
+                        <input id="sessionDate" type="date" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-amber-400 focus:outline-none">
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Description (Optional)</label>
+                        <textarea id="sessionDesc" rows="3" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-amber-400 focus:outline-none resize-none" placeholder="Special occasion, event details, etc."></textarea>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Orientation</label>
+                        <div class="flex gap-3">
+                            <button id="landscapeBtn" class="flex-1 py-3 px-4 border-2 border-amber-400 text-amber-700 rounded-xl font-medium bg-amber-50">
+                                <i class="fas fa-mobile-alt fa-rotate-90 mr-2"></i>Landscape (Max 9)
+                            </button>
+                            <button id="portraitBtn" class="flex-1 py-3 px-4 border-2 border-gray-200 text-gray-600 rounded-xl font-medium">
+                                <i class="fas fa-mobile-alt mr-2"></i>Portrait (Max 8)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Number of Shots</label>
+                        <div class="grid grid-cols-4 gap-2">
+                            <button class="shot-option py-3 px-4 border-2 border-gray-200 rounded-xl font-medium text-gray-600" data-shots="3">3</button>
+                            <button class="shot-option py-3 px-4 border-2 border-amber-400 bg-amber-50 text-amber-700 rounded-xl font-medium" data-shots="6">6</button>
+                            <button class="shot-option py-3 px-4 border-2 border-gray-200 rounded-xl font-medium text-gray-600" data-shots="8">8</button>
+                            <button class="shot-option py-3 px-4 border-2 border-gray-200 rounded-xl font-medium text-gray-600" data-shots="9">9</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Countdown Timer</label>
+                        <select id="countdownSelect" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-amber-400 focus:outline-none">
+                            <option value="3">3 seconds</option>
+                            <option value="5" selected>5 seconds</option>
+                            <option value="10">10 seconds</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button id="confirmBtn" class="w-full photobooth-gradient text-white font-bold py-4 px-6 rounded-xl text-lg hover:opacity-90 transition duration-200 mt-8">
+                    Confirm Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="fixed inset-0 bg-black bg-opacity-50 modal-overlay flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm text-center p-8">
+            <i class="fas fa-question-circle text-6xl text-yellow-600 mb-4"></i>
+            <h3 class="text-2xl font-bold text-gray-800 mb-4">Are you sure?</h3>
+            <p class="text-gray-600 mb-6">Ready to start your photo session with these settings?</p>
+            <div class="flex gap-4">
+                <button id="confirmYes" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-xl">
+                    Yes, Let's Go!
+                </button>
+                <button id="confirmNo" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-xl">
+                    No, Go Back
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white shadow-lg mt-12">
+        <div class="container mx-auto px-4 py-6">
+            <div class="text-center">
+                <div class="flex justify-center items-center space-x-2 mb-2">
+                    <i class="fas fa-camera text-amber-600"></i>
+                    <span class="font-bold text-gray-800">PhotoBooth</span>
+                    <i class="fas fa-users text-amber-600"></i>
+                </div>
+                <p class="text-gray-600 text-sm">Perfect for capturing memories • For Everyone</p>
+                <p class="text-gray-500 text-xs mt-2">© 2024 PhotoBooth. Made with ❤️ for creating beautiful moments.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // DOM Elements
+        const introScreen = document.getElementById('introScreen');
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const cameraView = document.getElementById('cameraView');
+        const finalOutput = document.getElementById('finalOutput');
+        const settingsModal = document.getElementById('settingsModal');
+        const confirmModal = document.getElementById('confirmModal');
+        const cameraIcon = document.getElementById('cameraIcon');
+        const video = document.getElementById('video');
+        const cameraFrame = document.getElementById('cameraFrame');
+        const photoGrid = document.getElementById('photoGrid');
+        const photoPreview = document.getElementById('photoPreview');
+        const finalGrid = document.getElementById('finalGrid');
+        const countdownOverlay = document.getElementById('countdownOverlay');
+        const countdownText = document.getElementById('countdownText');
+
+        // State
+        let currentSession = {
+            name: '',
+            description: '',
+            date: '',
+            orientation: 'landscape',
+            shotCount: 6,
+            countdown: 5,
+            currentShot: 0,
+            photos: [],
+            stream: null,
+            isCapturing: false
+        };
+
+        // Initialize
+        setTimeout(() => {
+            introScreen.style.display = 'none';
+            welcomeScreen.classList.remove('hidden');
+        }, 3000);
+
+        // Set default date to today
+        document.getElementById('sessionDate').value = new Date().toISOString().split('T')[0];
+
+        // Event Listeners
+        cameraIcon.addEventListener('click', () => {
+            settingsModal.classList.remove('hidden');
+        });
+
+        // Close settings modal with X button
+        document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+            settingsModal.classList.add('hidden');
+        });
+
+        // Orientation buttons
+        document.getElementById('landscapeBtn').addEventListener('click', function() {
+            selectOrientation('landscape', this);
+        });
+
+        document.getElementById('portraitBtn').addEventListener('click', function() {
+            selectOrientation('portrait', this);
+        });
+
+        // Shot count buttons
+        document.querySelectorAll('.shot-option').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const shots = parseInt(this.dataset.shots);
+                const maxShots = currentSession.orientation === 'landscape' ? 9 : 8;
+                
+                if (shots <= maxShots) {
+                    selectShotCount(shots, this);
+                } else {
+                    alert(`Maximum ${maxShots} shots allowed for ${currentSession.orientation} orientation`);
+                }
+            });
+        });
+
+        // Confirm settings
+        document.getElementById('confirmBtn').addEventListener('click', () => {
+            currentSession.name = document.getElementById('userName').value || 'Photo Session';
+            currentSession.description = document.getElementById('sessionDesc').value;
+            currentSession.date = document.getElementById('sessionDate').value;
+            currentSession.countdown = parseInt(document.getElementById('countdownSelect').value);
+            
+            settingsModal.classList.add('hidden');
+            confirmModal.classList.remove('hidden');
+        });
+
+        // Confirmation modal
+        document.getElementById('confirmYes').addEventListener('click', startPhotoSession);
+        document.getElementById('confirmNo').addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+            settingsModal.classList.remove('hidden');
+        });
+
+        // Camera controls - Continuous shooting
+        document.getElementById('captureBtn').addEventListener('click', () => {
+            if (!currentSession.isCapturing && currentSession.currentShot < currentSession.shotCount) {
+                capturePhoto();
+            }
+        });
+
+        // Finish session
+        document.getElementById('finishBtn').addEventListener('click', showFinalOutput);
+
+        // Final output buttons
+        document.getElementById('downloadBtn').addEventListener('click', downloadPhotos);
+        document.getElementById('resetBtn').addEventListener('click', resetSession);
+
+        // Functions
+        function selectOrientation(orientation, button) {
+            currentSession.orientation = orientation;
+            
+            // Update button styles
+            document.getElementById('landscapeBtn').className = 'flex-1 py-3 px-4 border-2 border-gray-200 text-gray-600 rounded-xl font-medium';
+            document.getElementById('portraitBtn').className = 'flex-1 py-3 px-4 border-2 border-gray-200 text-gray-600 rounded-xl font-medium';
+            
+            button.className = 'flex-1 py-3 px-4 border-2 border-amber-400 text-amber-700 rounded-xl font-medium bg-amber-50';
+            
+            // Update max shots
+            const maxShots = orientation === 'landscape' ? 9 : 8;
+            if (currentSession.shotCount > maxShots) {
+                currentSession.shotCount = maxShots;
+                selectShotCount(maxShots, document.querySelector(`[data-shots="${maxShots}"]`));
+            }
+        }
+
+        function selectShotCount(count, button) {
+            currentSession.shotCount = count;
+            
+            // Update button styles
+            document.querySelectorAll('.shot-option').forEach(btn => {
+                btn.className = 'shot-option py-3 px-4 border-2 border-gray-200 rounded-xl font-medium text-gray-600';
+            });
+            
+            button.className = 'shot-option py-3 px-4 border-2 border-amber-400 bg-amber-50 text-amber-700 rounded-xl font-medium';
+        }
+
+        function getGridClass() {
+            // Special case: Portrait orientation with 3 shots = single column
+            if (currentSession.orientation === 'portrait' && currentSession.shotCount === 3) {
+                return 'photo-grid portrait-3';
+            }
+            return `photo-grid ${currentSession.orientation}`;
+        }
+
+        async function startPhotoSession() {
+            confirmModal.classList.add('hidden');
+            welcomeScreen.classList.add('hidden');
+            cameraView.classList.remove('hidden');
+            
+            // Update UI - hide session name/info during camera view
+            document.getElementById('totalShots').textContent = currentSession.shotCount;
+            document.getElementById('currentShot').textContent = '1';
+            
+            // Set responsive camera orientation
+            cameraFrame.className = `camera-frame ${currentSession.orientation}`;
+            photoGrid.className = `${getGridClass()} mb-6`;
+            
+            // Start camera
+            try {
+                const constraints = {
+                    video: {
+                        facingMode: 'user',
+                        width: { ideal: currentSession.orientation === 'landscape' ? 1280 : 720 },
+                        height: { ideal: currentSession.orientation === 'landscape' ? 720 : 1280 }
+                    },
+                    audio: false
+                };
+                
+                currentSession.stream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = currentSession.stream;
+            } catch (err) {
+                console.error('Camera error:', err);
+                alert('Could not access camera. Please check permissions.');
+                resetSession();
+            }
+        }
+
+        function capturePhoto() {
+            if (currentSession.isCapturing || currentSession.currentShot >= currentSession.shotCount) return;
+            
+            currentSession.isCapturing = true;
+            
+            // Start countdown
+            let countdown = currentSession.countdown;
+            countdownOverlay.classList.remove('hidden');
+            countdownText.textContent = countdown;
+            
+            const timer = setInterval(() => {
+                countdown--;
+                if (countdown > 0) {
+                    countdownText.textContent = countdown;
+                    countdownText.classList.add('countdown-animation');
+                    setTimeout(() => countdownText.classList.remove('countdown-animation'), 500);
+                } else {
+                    clearInterval(timer);
+                    countdownOverlay.classList.add('hidden');
+                    takePhoto();
+                    
+                    // Continue to next shot automatically if not at limit
+                    setTimeout(() => {
+                        currentSession.isCapturing = false;
+                        if (currentSession.currentShot < currentSession.shotCount) {
+                            // Auto-continue for continuous shooting
+                            setTimeout(() => capturePhoto(), 1000);
+                        }
+                    }, 500);
+                }
+            }, 1000);
+        }
+
+        function takePhoto() {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            
+            const photoData = canvas.toDataURL('image/jpeg', 0.9);
+            currentSession.photos.push(photoData);
+            currentSession.currentShot++;
+            
+            // Add to preview grid with white border
+            const img = document.createElement('img');
+            img.src = photoData;
+            img.className = 'w-full h-full object-cover rounded-lg photo-with-border';
+            
+            const wrapper = document.createElement('div');
+            wrapper.className = 'aspect-square overflow-hidden bg-gray-100 rounded-lg';
+            wrapper.appendChild(img);
+            photoGrid.appendChild(wrapper);
+            
+            // Update UI
+            document.getElementById('currentShot').textContent = currentSession.currentShot + 1;
+            photoPreview.classList.remove('hidden');
+            
+            // Check if session complete
+            if (currentSession.currentShot >= currentSession.shotCount) {
+                setTimeout(() => {
+                    document.getElementById('captureBtn').style.display = 'none';
+                }, 1000);
+            }
+        }
+
+        function showFinalOutput() {
+            // Stop camera
+            if (currentSession.stream) {
+                currentSession.stream.getTracks().forEach(track => track.stop());
+            }
+            
+            // Hide camera view and show final output in main body
+            cameraView.classList.add('hidden');
+            finalOutput.classList.remove('hidden');
+            
+            // Show session info after completion
+            document.getElementById('finalSessionName').textContent = currentSession.name;
+            document.getElementById('finalSessionDesc').textContent = currentSession.description;
+            
+            // Format and display date
+            if (currentSession.date) {
+                const dateObj = new Date(currentSession.date);
+                const formattedDate = dateObj.toLocaleDateString('en-US', { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric' 
+                });
+                document.getElementById('finalSessionDate').textContent = formattedDate;
+            }
+            
+            // Hide session info if no description and default name
+            if (!currentSession.description && currentSession.name === 'Photo Session' && !currentSession.date) {
+                document.getElementById('sessionInfo').style.display = 'none';
+            }
+            
+            // Populate final grid with proper layout
+            finalGrid.className = `${getGridClass()} mb-8`;
+            finalGrid.innerHTML = '';
+            
+            currentSession.photos.forEach(photoData => {
+                const img = document.createElement('img');
+                img.src = photoData;
+                img.className = 'w-full h-full object-cover rounded-lg photo-with-border';
+                
+                const wrapper = document.createElement('div');
+                wrapper.className = 'aspect-square overflow-hidden bg-gray-100 rounded-lg';
+                wrapper.appendChild(img);
+                finalGrid.appendChild(wrapper);
+            });
+        }
+
+        function downloadPhotos() {
+            // Create canvas with original photo dimensions
+            const tempImg = new Image();
+            tempImg.onload = () => {
+                const originalWidth = tempImg.width;
+                const originalHeight = tempImg.height;
+                
+                let cols, rows;
+                
+                // Determine layout based on orientation and shot count
+                if (currentSession.orientation === 'portrait' && currentSession.shotCount === 3) {
+                    cols = 1;
+                    rows = 3;
+                } else if (currentSession.orientation === 'landscape') {
+                    cols = 3;
+                    rows = Math.ceil(currentSession.photos.length / cols);
+                } else {
+                    cols = 2;
+                    rows = Math.ceil(currentSession.photos.length / cols);
+                }
+                
+                const borderSize = 20; // White border size
+                const canvas = document.createElement('canvas');
+                
+                // Use original dimensions for final output
+                canvas.width = cols * (originalWidth + borderSize) + borderSize;
+                canvas.height = rows * (originalHeight + borderSize) + borderSize + 150; // Extra space for text
+                
+                const ctx = canvas.getContext('2d');
+                
+                // White background
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                let loadedImages = 0;
+                currentSession.photos.forEach((photoData, i) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const col = i % cols;
+                        const row = Math.floor(i / cols);
+                        const x = col * (originalWidth + borderSize) + borderSize;
+                        const y = row * (originalHeight + borderSize) + borderSize;
+                        
+                        // Draw image at original size with white border spacing
+                        ctx.drawImage(img, x, y, originalWidth, originalHeight);
+                        
+                        loadedImages++;
+                        if (loadedImages === currentSession.photos.length) {
+                            // Add session info
+                            let textY = canvas.height - 100;
+                            
+                            ctx.font = 'bold 28px Poppins';
+                            ctx.fillStyle = '#8B4513';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(currentSession.name, canvas.width / 2, textY);
+                            
+                            if (currentSession.description) {
+                                textY += 35;
+                                ctx.font = '20px Poppins';
+                                ctx.fillText(currentSession.description, canvas.width / 2, textY);
+                            }
+                            
+                            if (currentSession.date) {
+                                textY += 30;
+                                ctx.font = '18px Poppins';
+                                const dateObj = new Date(currentSession.date);
+                                const formattedDate = dateObj.toLocaleDateString('en-US', { 
+                                    year: 'numeric', 
+                                    month: 'long', 
+                                    day: 'numeric' 
+                                });
+                                ctx.fillText(formattedDate, canvas.width / 2, textY);
+                            }
+                            
+                            // Download
+                            const link = document.createElement('a');
+                            link.download = `${currentSession.name.replace(/\s+/g, '_')}_photobooth.jpg`;
+                            link.href = canvas.toDataURL('image/jpeg', 0.9);
+                            link.click();
+                        }
+                    };
+                    img.src = photoData;
+                });
+            };
+            
+            // Load first image to get original dimensions
+            tempImg.src = currentSession.photos[0];
+        }
+
+        function resetSession() {
+            // Stop camera if running
+            if (currentSession.stream) {
+                currentSession.stream.getTracks().forEach(track => track.stop());
+            }
+            
+            // Reset state
+            currentSession = {
+                name: '',
+                description: '',
+                date: '',
+                orientation: 'landscape',
+                shotCount: 6,
+                countdown: 5,
+                currentShot: 0,
+                photos: [],
+                stream: null,
+                isCapturing: false
+            };
+            
+            // Reset UI
+            finalOutput.classList.add('hidden');
+            cameraView.classList.add('hidden');
+            welcomeScreen.classList.remove('hidden');
+            photoGrid.innerHTML = '';
+            finalGrid.innerHTML = '';
+            photoPreview.classList.add('hidden');
+            document.getElementById('captureBtn').style.display = 'flex';
+            document.getElementById('sessionInfo').style.display = 'block';
+            
+            // Reset form
+            document.getElementById('userName').value = '';
+            document.getElementById('sessionDesc').value = '';
+            document.getElementById('sessionDate').value = new Date().toISOString().split('T')[0];
+            selectOrientation('landscape', document.getElementById('landscapeBtn'));
+            selectShotCount(6, document.querySelector('[data-shots="6"]'));
+        }
+    </script>
+</body>
+</html>
